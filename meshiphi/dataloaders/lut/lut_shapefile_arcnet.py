@@ -180,17 +180,6 @@ class LutShapefileArcNet(LutDataLoader):
         )
         shape_df[self.data_name] = self.value
 
-        world_polygon = Boundary([-90, 90], [-180, 180]).to_polygon()
-        defined_polygon = unary_union(shape_df.geometry)
-        undefined_polygon = world_polygon - defined_polygon
-
-        if self.value is True:
-            alt_val = False
-        elif self.value is False:
-            alt_val = True
-        else:
-            alt_val = np.nan
-
         # Keep only valid, real protected-area polygons.
         # The world complement is not a valid routeable cell.
         valid = (
