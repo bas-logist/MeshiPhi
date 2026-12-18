@@ -60,10 +60,9 @@ class AggregatedCellBox:
             dict_obj = {}
             for key in cellbox_json:
                 if key not in ["geometry", "cx", "cy", "dcx", "dcy", "id"]:
-                    value = cellbox_json[key]
-                    if value is None:
-                        value = np.nan
-                    dict_obj[key] = value
+                    if cellbox_json[key] is None:
+                        cellbox_json[key] = np.nan
+                    dict_obj[key] = cellbox_json[key]
 
             return dict_obj
 
