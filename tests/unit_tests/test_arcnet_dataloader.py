@@ -4,8 +4,10 @@ from shapely.geometry import Polygon
 
 from meshiphi.dataloaders.lut.lut_shapefile_arcnet import LutShapefileArcNet
 
-
 def test_arcnet_normalizes_antimeridian_geometry():
+    """Case: A polygon crosses the antimeridian
+    Expect: Normalisation splits it into valid polygon pieces with longitudes in [-180, 180].
+    """
     # Simulate a polygon that crosses the antimeridian with longitudes from 170E to 190E (170W)
     poly = Polygon([(170, 60), (190, 60), (190, 70), (170, 70), (170, 60)])
     gdf = gpd.GeoDataFrame({"geometry": [poly]}, crs="EPSG:4326")
@@ -20,8 +22,10 @@ def test_arcnet_normalizes_antimeridian_geometry():
     # The geometry should be split into valid pieces around the dateline.
     assert all(geom.is_valid for geom in normalized.geometry)
 
-
 def test_arcnet_rejects_world_spanning_polygon_that_cannot_be_split():
+    """Case: A world-spanning polygon cannot be safely split at the antimeridian.
+    Expect: Normalisation discards the polygon and returns an empty GeoDataFrame.
+    """
     poly = Polygon([(-180, 70), (-180, 72), (179.9, 72), (179.9, 70), (-180, 70)])
     gdf = gpd.GeoDataFrame({"geometry": [poly]}, crs="EPSG:4326")
 
@@ -29,7 +33,6 @@ def test_arcnet_rejects_world_spanning_polygon_that_cannot_be_split():
 
     assert normalized.empty
     assert all((geom.bounds[2] - geom.bounds[0]) <= 180 for geom in normalized.geometry)
-
 
 def _build_mesh_with_small_polygon(tmp_path, fill_types):
     from shapely.geometry import box
@@ -65,8 +68,10 @@ def _build_mesh_with_small_polygon(tmp_path, fill_types):
     }
     return MeshBuilder(config).build_environmental_mesh().to_json()["cellboxes"]
 
-
 def test_arcnet_default_fill_is_not_parent():
+    """Case: The fill type is omitted, explicitly set to parent, or set to a custom value.
+    Expect: Omitted and parent fills default to Nan, while the custom value is preserved.
+    """
     loader = object.__new__(LutShapefileArcNet)
     assert loader.add_default_params({})["value_fill_types"] == "Nan"
     # An explicit "parent" would spread the value to non-overlapping sub-cells
@@ -74,9 +79,11 @@ def test_arcnet_default_fill_is_not_parent():
     # Other fills are left to the user
     assert loader.add_default_params({"value_fill_types": 0.0})["value_fill_types"] == 0.0
 
-
 @pytest.mark.parametrize("fill_types", [None, "parent", "Nan"])
 def test_arcnet_value_only_in_cells_touching_polygon(tmp_path, fill_types):
+    """Case: A protected-area polygon is meshed with different fill-type settings.
+    Expect: Only cells intersecting the polygon get its speed limit; others are null.
+    """
     from shapely.geometry import box
 
     cells = _build_mesh_with_small_polygon(tmp_path, fill_types)
