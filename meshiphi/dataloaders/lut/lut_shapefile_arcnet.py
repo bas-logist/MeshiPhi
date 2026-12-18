@@ -126,7 +126,8 @@ class LutShapefileArcNet(LutDataLoader):
                     if candidate.is_empty or not candidate.is_valid:
                         continue
 
-                    if candidate.bounds[2] - candidate.bounds[0] > 180:
+                    min_lon, _, max_lon, _ = candidate.bounds
+                    if max_lon - min_lon > 180:
                         continue
 
                     normalized.append(candidate)
