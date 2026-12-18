@@ -6,6 +6,7 @@ from meshiphi.dataloaders.lut.lut_shapefile_arcnet import LutShapefileArcNet
 
 
 def test_arcnet_normalizes_antimeridian_geometry():
+    # Simulate a polygon that crosses the antimeridian with longitudes from 170E to 190E (170W)
     poly = Polygon([(170, 60), (190, 60), (190, 70), (170, 70), (170, 60)])
     gdf = gpd.GeoDataFrame({"geometry": [poly]}, crs="EPSG:4326")
 
